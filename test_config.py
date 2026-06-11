@@ -26,4 +26,12 @@ class TargetFile(str, Enum):
     MAIN = "main.py"
     CALCULATOR = "pkg/calculator.py"
     CAT = "/bin/cat"
-    NOT_EXIST = "pkg/does_not_exist.py"
+
+
+class TestWrite(str, Enum):
+    def __str__(self) -> str:
+        return self.value
+
+    LOREM = "lorem.txt"
+    MORELOREM = "pkg/morelorem.txt"
+    TMP = "/tmp/temp.txt"
