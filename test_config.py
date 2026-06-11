@@ -35,3 +35,15 @@ class TestWrite(str, Enum):
     LOREM = "lorem.txt"
     MORELOREM = "pkg/morelorem.txt"
     TMP = "/tmp/temp.txt"
+
+
+RUN_CASES = [
+    "main.py",
+    "main.py",
+    "tests.py",
+    "../main.py",
+    "nonexistent.py",
+    "lorem.txt",
+]
+
+RUN_CASES_ARGS = [None, ["3 + 5"], None, None, None, None]
