@@ -5,6 +5,9 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
 
+from functions.call_function import available_functions, call_function
+from prompts import system_prompt
+
 
 def generate_content(
     client: genai.Client, messages: list[types.Content]
@@ -13,6 +16,9 @@ def generate_content(
         response = client.models.generate_content(
             model="gemini-3.1-flash-lite",
             contents=messages,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt, tools=[available_functions]
+            ),
         )
         return response
     except errors.ClientError as e:
@@ -24,10 +30,32 @@ def generate_content(
 def get_agent_response(
     user_prompt: str,
     response_text: str | None,
+    function_calls: list[types.FunctionCall] | None,
     prompt_usage: int | None,
     response_usage: int | None,
     verbose_flag: bool,
 ) -> str | None:
+    if function_calls:
+        func_results = []
+        for call_func in function_calls:
+            func_call_result = call_function(call_func, verbose_flag)
+
+            if not func_call_result.parts:
+                raise RuntimeError(
+                    f"Expected tool call parts in model response, got None. "
+                    f"Role: {func_call_result.role}"
+                )
+            if not func_call_result.parts[0].function_response:
+                raise Exception("No function response from tool execute")
+            if not func_call_result.parts[0].function_response.response:
+                raise Exception(".response field is None")
+
+            func_results.append(func_call_result.parts[0])
+
+            print(f"-> {func_call_result.parts[0].function_response.response}")
+
+        return
+
     if not response_text:
         raise RuntimeError("API returned no response text")
     if not verbose_flag:
@@ -70,7 +98,12 @@ def main():
     response_tokens: int | None = response.usage_metadata.candidates_token_count
 
     output_str = get_agent_response(
-        user_prompt, response.text, prompt_tokens, response_tokens, args.verbose
+        user_prompt,
+        response.text,
+        response.function_calls,
+        prompt_tokens,
+        response_tokens,
+        args.verbose,
     )
 
     print(output_str)
